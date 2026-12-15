@@ -28,7 +28,7 @@ PALETTES: dict[str, Palette] = {
         _p("concreto_blanco", "white_concrete", "smooth_quartz", "light_gray_concrete", "glass",
            "light_gray_concrete", "gray_concrete", "birch_planks", "birch_door"),
         _p("gris", "light_gray_concrete", "gray_concrete", "white_concrete", "light_gray_stained_glass",
-           "gray_concrete", "black_concrete", "oak_planks", "iron_door"),
+           "gray_concrete", "black_concrete", "oak_planks", "spruce_door"),
         _p("arena", "cut_sandstone", "smooth_sandstone", "sandstone", "glass",
            "smooth_sandstone", "sandstone", "spruce_planks", "jungle_door"),
         _p("ladrillo", "bricks", "stone_bricks", "polished_andesite", "glass",

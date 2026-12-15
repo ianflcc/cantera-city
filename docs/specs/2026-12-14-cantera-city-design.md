@@ -59,6 +59,7 @@ cantera-city/
 │   │   ├── ground.py    plantas bajas, tiendas, lobbies
 │   │   └── interior/    apartamento, oficina, hotel, tienda
 │   ├── palette.py       paletas de materiales por rol
+│   ├── qa.py            recorrido (reachable) y luz (dark_cells) para pruebas y control de calidad
 │   ├── grammar.py       semilla -> BuildingSpec
 │   ├── assemble.py      BuildingSpec -> plantillas pegadas
 │   ├── urban/           plan maestro, zonas, lotes, calles, props, parques

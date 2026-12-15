@@ -57,3 +57,36 @@ def test_mirrored_clean(name, variant, mirror, rotate):
 def test_variants_are_distinct(name):
     mod = PROGRAMS[name]
     assert len({world(mod, v).fingerprint() for v in range(3)}) == 3
+
+
+def test_all_program_depth_pairs_exist():
+    from city import assemble
+    for prog in assemble.BAND_DEPTH:
+        for depth in (1, 2, 3):
+            assert (prog, depth) in assemble.MODULES, (prog, depth)
+
+
+def test_grammar_emits_new_programs():
+    from city import grammar
+    seen = set()
+    for t, lot in (("hotel", (8, 8)), ("mixto", (7, 6)), ("torre", (9, 9))):
+        for seed in range(200):
+            s = grammar.spec_for(t, lot, seed)
+            assert not set(s.program[:2]) & {"gym", "restaurant"}
+            seen |= set(s.program) & {"gym", "restaurant"}
+    assert seen == {"gym", "restaurant"}
+
+
+def test_building_with_new_programs_clean():
+    from city import assemble, grammar
+    found = 0
+    for t, lot in (("hotel", (8, 8)), ("mixto", (7, 6)), ("torre", (9, 9))):
+        for seed in range(200):
+            s = grammar.spec_for(t, lot, seed)
+            if {"gym", "restaurant"} & set(s.program) and found < 8:
+                found += 1
+                w = assemble.ground_world(s)
+                box = assemble.assemble(w, s, (assemble.MARGIN, assemble.MARGIN), "south")
+                report = w.check(box, gameplay=True)
+                assert report.ok, f"{t} {seed}: {report}"
+    assert found >= 6

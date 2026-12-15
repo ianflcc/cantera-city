@@ -20,19 +20,21 @@ import numpy as np
 from city.grammar import BuildingSpec, strips
 from city.grid import BAY, FLOOR, GROUND_Y, MC_VERSION, floor_y
 from city.kit import core, facade, ground, roof
-from city.kit.interior import apartment, filler, office, shop, suite
+from city.kit.interior import apartment, filler, gym, office, restaurant, shop, suite
 from city.palette import PALETTES, Palette
 
 MARGIN = 8
 ROT = {"south": 0, "west": 90, "north": 180, "east": 270}
-BAND_DEPTH = {"apartment": 2, "office": 3, "suite": 1}
+BAND_DEPTH = {"apartment": 2, "office": 3, "suite": 1, "gym": 3, "restaurant": 2}
 # (programa, profundidad de franja) -> (módulo, ancho en crujías, variantes)
 MODULES = {
-    ("apartment", 1): ("suite", 2, 3), ("apartment", 2): ("apartment", 2, 4), ("apartment", 3): ("office", 3, 3),
-    ("office", 1): ("suite", 2, 3), ("office", 2): ("shop", 3, 3), ("office", 3): ("office", 3, 3),
-    ("suite", 1): ("suite", 2, 3), ("suite", 2): ("apartment", 2, 4), ("suite", 3): ("office", 3, 3),
+    ("apartment", 1): ("suite", 2, 6), ("apartment", 2): ("apartment", 2, 8), ("apartment", 3): ("office", 3, 6),
+    ("office", 1): ("suite", 2, 6), ("office", 2): ("shop", 3, 5), ("office", 3): ("office", 3, 6),
+    ("suite", 1): ("suite", 2, 6), ("suite", 2): ("apartment", 2, 8), ("suite", 3): ("office", 3, 6),
+    ("gym", 3): ("gym", 3, 3), ("gym", 2): ("shop", 3, 5), ("gym", 1): ("suite", 2, 6),
+    ("restaurant", 2): ("restaurant", 3, 3), ("restaurant", 3): ("office", 3, 6), ("restaurant", 1): ("suite", 2, 6),
 }
-_INTERIOR = {"apartment": apartment, "office": office, "shop": shop, "suite": suite}
+_INTERIOR = {"apartment": apartment, "office": office, "shop": shop, "suite": suite, "gym": gym, "restaurant": restaurant}
 
 
 def lot_size(spec: BuildingSpec, facing: str) -> tuple[int, int]:
@@ -273,7 +275,7 @@ def _build_local(b: c.World, spec: BuildingSpec) -> int:
                         break
                     wb = mw if rem >= mw else rem
                     mk = kind if wb == mw else "filler"
-                    var = int(rng.integers(nvar if mk != "filler" else 2))
+                    var = int(rng.integers(nvar if mk != "filler" else 4))
                     gx0 = cur - wb if left else cur
                     px, pz = _room_at(gx0 * BAY, row0 * BAY, wb, depth, left, north)
                     mirror = ("x" if left else "") + ("z" if north else "") or None

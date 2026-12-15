@@ -87,3 +87,28 @@ def test_floor_slab_complete():
         region = ((min(x0, x1), floor_y(k), min(z0, z1)), (max(x0, x1), floor_y(k), max(z0, z1)))
         opening = 5 if k >= 1 else 0  # hueco de la escalera que llega desde abajo
         assert w.count(region=region) == (abs(x1 - x0) + 1) * (abs(z1 - z0) + 1) - opening, k
+
+
+NVARIANTS = {"apartment": 8, "office": 6, "shop": 5, "suite": 6}
+
+
+def test_module_variant_counts_match():
+    for key, (kind, _, nvar) in assemble.MODULES.items():
+        if kind in NVARIANTS:
+            assert nvar == NVARIANTS[kind], key
+
+
+def test_buildings_use_new_variants(monkeypatch):
+    seen, orig = set(), assemble._room
+
+    def spy(kind, p, variant, wb, db):
+        if kind == "apartment":
+            seen.add(variant)
+        return orig(kind, p, variant, wb, db)
+
+    monkeypatch.setattr(assemble, "_room", spy)
+    for typology in ("apartamentos", "mixto"):
+        for seed in range(30):
+            spec = grammar.spec_for(typology, LOTS[typology], seed)
+            assert assemble.build_one(spec).fingerprint() == assemble.build_one(spec).fingerprint()
+    assert len(seen) >= 5

@@ -124,6 +124,12 @@ def spec_for(typology: str, lot: tuple[int, int], seed: int) -> BuildingSpec:
              "mixto": ("apartment", "office")[int(rng.integers(2))]}[typology]
     program = (base,) + (upper,) * (floors - 1)
     crown = ("crown", "antenna")[int(rng.integers(2))] if typology == "torre" else ("flat", "equipment")[int(rng.integers(2))]
+    extra = np.random.default_rng(seed + 3_000_003)  # flujo propio: gimnasio, restaurante y jardín no alteran el resto
+    roll_prog, roll_roof = extra.random(), extra.random()
+    if typology in ("hotel", "mixto", "torre") and floors >= 6 and roll_prog < 0.3:
+        program = program[:2] + (("gym", "restaurant")[roll_prog < 0.15],) + program[3:]
+    if floors <= 14 and roll_roof < 0.2:
+        crown = "garden"
     shape, tiers = _shape_and_tiers(typology, w_bays, d_bays, floors, seed)
     return BuildingSpec(typology, w_bays, d_bays, shape, floors, tiers, base, style, palette, program, crown, seed)
 

@@ -52,7 +52,7 @@ def build(p: Palette, variant: int) -> c.Template:
     # Living room: rug and a short sofa leave the doorway lane open.
     decor.rug(w, 3, 3, 5, 4, col, v)
     decor.sofa(w, 3, 5, 3 if v in (2, 6) else 4, "north")
-    w.set((5, 3, 3), "spruce_slab[type=bottom]")
+    w.set((3, 1, 3), "spruce_slab[type=bottom]")
     decor.plant(w, 1, 5, v)
     decor.floor_lamp(w, 9, 3)
     if v in (1, 5):

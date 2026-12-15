@@ -13,10 +13,10 @@ Todos los comandos son de PowerShell, desde `cantera-city/`. Las pruebas viven e
 Escribe `out/<tipologia>-<semilla>.png`, el corte `-corte.png` y un `.litematic`.
 Tipologías: `casa`, `adosada`, `apartamentos`, `mixto`, `torre`, `hotel`.
 
-**Un distrito** (`dx`, `dz` de 0 a 5; semilla y carpeta opcionales):
+**Un distrito** (`dx`, `dz` de 0 a 7; semilla y carpeta opcionales):
 
 ```powershell
-.venv\Scripts\python scripts\build_district.py 3 3 7 out\world
+.venv\Scripts\python scripts\build_district.py 4 4 7 out\world
 ```
 
 Escribe `out/world/region/r.3.3.mca`, `level.dat`, `manifest.json` y un render cenital.
@@ -41,7 +41,7 @@ Cualquier cambio en `src/city` cambia esa huella y rehace toda la ciudad. El res
 
 `grid` → `palette` → `kit` → `grammar` → `assemble` → `urban` → `export`. Nada se mide fuera de
 `grid.py`: `BAY=5`, `FLOOR=5`, `STREET=18`, `BLOCK=128`, `DISTRICT=512`, `GROUND_Y=64`.
-La ciudad son 24×24 manzanas (6×6 distritos); cada distrito es un archivo de región, así que
+La ciudad son 32×32 manzanas (8×8 distritos); cada distrito es un archivo de región, así que
 los distritos no se pisan. Todo es determinista por semilla (`World.fingerprint()`).
 
 ## Añadir una paleta
@@ -76,7 +76,7 @@ de la misma caja se pueden cambiar entre sí.
    a `%APPDATA%\.minecraft\saves\CanteraCity`.
 2. En Minecraft Java **1.20 o superior** elegir el mundo en *Singleplayer*. Se generó con
    `version="1.20.1"` (DataVersion 3465), sin bloques de versiones nuevas.
-3. El spawn está en la plaza central; la ciudad mide 3072×3072 desde (0,0) hasta (3071,3071) y
+3. El spawn está en la plaza central; la ciudad mide 4096×4096 desde (0,0) hasta (4095,4095) y
    el suelo está en y=0 (la `y` de ciudad 64 con `y_offset=-64`). Fuera de la ciudad Minecraft
    genera su terreno normal (con `generate_features` apagado en `level.dat`: casi plano).
 4. Los distritos no construidos quedan vacíos hasta que Minecraft genere ese chunk.

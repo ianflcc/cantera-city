@@ -1,6 +1,6 @@
 # cantera-city
 
-Ciudad moderna de 3072×3072 bloques para Minecraft Java 1.20+, generada con
+Ciudad moderna de 4096×4096 bloques para Minecraft Java 1.20+, generada con
 [`cantera`](../cantera) a partir de un kit de módulos sobre una sola rejilla.
 
 - Spec: `docs/specs/2026-12-14-cantera-city-design.md`
@@ -37,7 +37,7 @@ Nota: el mundo del MCP usa la versión por defecto (26.2); los scripts de la ciu
 Guía completa en [`docs/GUIA.md`](docs/GUIA.md). Lo esencial:
 
 ```powershell
-.venv\Scripts\python scripts\build_district.py 3 3      # un distrito -> out\world
+.venv\Scripts\python scripts\build_district.py 4 4      # un distrito -> out\world
 .venv\Scripts\python scripts\build_city.py --jobs 4     # la ciudad entera -> out\city
 .venv\Scripts\python scripts\qa_city.py                 # out\city\qa-report.md
 ```
@@ -49,11 +49,11 @@ El spawn queda en la plaza central.
 
 | Medida | Valor |
 |---|---|
-| Ciudad | 3072×3072 bloques, 6×6 distritos, 36 archivos de región |
-| Construcción completa | 94 s (4 procesos); 350 s de CPU sumando distritos |
-| Un distrito | 4–17 s, ~18–21 millones de bloques |
-| Disco | 159 MB en total (~4.4 MB por región) |
-| Calidad | `qa-report.md`: 36 de 36 regiones, 0 problemas; `check(gameplay=True, floating=False)` sin issues en los 36 distritos |
+| Ciudad | 4096×4096 bloques, 8×8 distritos, 64 archivos de región |
+| Construcción completa | 223 s (4 procesos); 835 s de CPU sumando distritos |
+| Un distrito | 4–21 s, ~18–21 millones de bloques |
+| Disco | 281 MB en total (~4.4 MB por región) |
+| Calidad | `qa-report.md`: 64 de 64 regiones, 0 problemas; `check(gameplay=True, floating=False)` sin issues en los 64 distritos |
 | Presupuesto de la fase 0 | ≤ 60 s y ≤ 50 MB por distrito: cumplido con holgura |
 
 Versión de `cantera`: commit `bbc78999f04461ef46040a4bb02fa0acb78b3c2d`. Mundo en 1.20.1 (DataVersion 3465).
@@ -62,7 +62,7 @@ Versión de `cantera`: commit `bbc78999f04461ef46040a4bb02fa0acb78b3c2d`. Mundo 
 
 | | |
 |---|---|
-| Distrito central (3,3) con la plaza | ![distrito](docs/img/distrito-centro.png) |
+| Distrito central (4,4) con la plaza | ![distrito](docs/img/distrito-centro.png) |
 | Plano de zonas y lotes de la ciudad | ![plan](docs/img/plan-zonas.png) |
 | Parque | ![parque](docs/img/parque.png) |
 | Edificio mixto | ![mixto](docs/img/edificio-mixto.png) |

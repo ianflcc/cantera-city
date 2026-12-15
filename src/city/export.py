@@ -1,4 +1,6 @@
 """Pipeline de un distrito: terreno, calles, edificios, parques, mobiliario y escritura a mundo."""
+import functools
+import hashlib
 import json
 import pathlib
 import time
@@ -14,6 +16,8 @@ from city.urban.plan import ZONES, LotPlan, plan_district, split_block, zone_map
 
 PLAZA_BLOCK = (12, 12)  # manzana del centro de la ciudad
 PLAZA_MIN_BAYS = 7  # la plaza mide 31 bloques
+LEVEL_NAME = "Cantera City"
+SOURCE = pathlib.Path(__file__).parent
 
 
 @dataclass
@@ -24,6 +28,7 @@ class DistrictResult:
     blocks: int
     seconds: float
     issues: int
+    key: str = ""  # entradas del plan: cambia si cambia la semilla, el plan o el código
 
 
 def lot_seed(seed: int, lot: LotPlan) -> int:
@@ -62,6 +67,20 @@ def _build_lot(w: c.World, lot: LotPlan, seed: int, plaza: LotPlan | None) -> No
         assemble(w, spec, (lot.x0, lot.z0), lot.facing)
 
 
+def build_key(dx: int, dz: int, seed: int, blocks: int = 4) -> str:
+    """Huella barata de lo que determina el distrito: semilla, lotes y código fuente del paquete."""
+    plan = repr((dx, dz, seed, blocks, district_lots(dx, dz, seed, blocks)))
+    return hashlib.sha256((plan + _source_hash()).encode()).hexdigest()[:16]
+
+
+@functools.cache
+def _source_hash() -> str:
+    h = hashlib.sha256()
+    for f in sorted(SOURCE.rglob("*.py")):
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
 def build_world(dx: int, dz: int, seed: int, blocks: int = 4) -> tuple[c.World, list[LotPlan]]:
     w = c.World(version=MC_VERSION)
     streets.paint_ground(w, dx, dz, blocks)
@@ -74,7 +93,8 @@ def build_world(dx: int, dz: int, seed: int, blocks: int = 4) -> tuple[c.World, 
     return w, lots
 
 
-def build_district(dx: int, dz: int, seed: int, out: pathlib.Path, blocks: int = 4) -> DistrictResult:
+def build_district(dx: int, dz: int, seed: int, out: pathlib.Path, blocks: int = 4,
+                   manifest: bool = True) -> DistrictResult:
     t0 = time.perf_counter()
     out = pathlib.Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -84,14 +104,16 @@ def build_district(dx: int, dz: int, seed: int, out: pathlib.Path, blocks: int =
     fingerprint = w.fingerprint()
     stats = w.stats()
     w.render(str(out / f"district-{dx}-{dz}.png"), view="top", size=(1024, 1024))
-    w.save_world(str(out), version=MC_VERSION, y_offset=Y_OFFSET, backup=False)
+    w.save_world(str(out), version=MC_VERSION, y_offset=Y_OFFSET, backup=False, level_name=LEVEL_NAME)
     w.compact()
-    result = DistrictResult(dx, dz, fingerprint, stats.blocks, round(time.perf_counter() - t0, 2), issues)
-    _update_manifest(out, result)
+    result = DistrictResult(dx, dz, fingerprint, stats.blocks, round(time.perf_counter() - t0, 2), issues,
+                            build_key(dx, dz, seed, blocks))
+    if manifest:
+        update_manifest(out, result)
     return result
 
 
-def _update_manifest(out: pathlib.Path, result: DistrictResult) -> None:
+def update_manifest(out: pathlib.Path, result: DistrictResult) -> None:
     path = out / "manifest.json"
     manifest = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     manifest[f"{result.dx},{result.dz}"] = asdict(result)

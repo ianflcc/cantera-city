@@ -4,6 +4,11 @@ Marco local de la cuadrícula de módulos: x en [0, 5W), z en [0, 5D); el frente
 de fachada en z=5D y los salientes hasta z=5D+2. Las caras N y O tienen su plano fuera de la cuadrícula
 (z=-1, x=-1) y sus salientes (solo ventanas y pilastras, 1 bloque) hacia fuera. El lote mide (W+1)×(D+1) crujías y la cuadrícula arranca en
 su coordenada (2, 2).
+
+Huella por piso: máscara de crujías (W×D) que sale de `_plan`. La forma (L, U, patio) recorta franjas
+de cuartos y los retranqueos (`tiers`) quitan crujías de todo el contorno a partir de cierto piso. Las
+fachadas se ponen en cada borde de la máscara (su plano queda siempre en la crujía vecina, fuera de la
+huella); las esquinas convexas llevan un pilar 2×2 y las cóncavas la pieza `corner_in`.
 """
 from dataclasses import replace
 from functools import lru_cache
@@ -12,7 +17,7 @@ from typing import Literal
 import cantera as c
 import numpy as np
 
-from city.grammar import BuildingSpec
+from city.grammar import BuildingSpec, strips
 from city.grid import BAY, FLOOR, GROUND_Y, MC_VERSION, floor_y
 from city.kit import core, facade, ground, roof
 from city.kit.interior import apartment, filler, office, shop, suite
@@ -118,21 +123,116 @@ class _Groups:
             w.paste_many(tpl, np.array(pts, dtype=np.int64), rotate=key[-2], mirror=key[-1], mode=self.mode)
 
 
-def _strips(n: int, m: int) -> list[tuple[str, int]]:
-    """Franjas (band, profundidad) y pasillos (corr, 1) alejándose del núcleo, hasta cubrir n filas."""
-    out: list[tuple[str, int]] = []
-    r = n
-    while r > 0:
-        d = min(m, r)
+def _inset(spec: BuildingSpec, k: int) -> int:
+    """Crujías retiradas de cada lado del contorno en el piso k (acumulado)."""
+    return sum(s for f, s in spec.tiers if f <= k)
+
+
+def _plan(spec: BuildingSpec, k: int):
+    """Plano del piso k: filas (tipo, fila, fondo, norte, tramos) y máscara de huella.
+
+    Tipo: "band" (cuartos), "corr" (pasillo con muros) o "core" (pasillo ancho a la altura del núcleo).
+    Cada tramo es (x0, x1, izq) en crujías; izq indica que el pasillo/núcleo queda a su derecha.
+    El pasillo de columna del núcleo (spine) recorre todas las filas y nunca se recorta.
+    """
+    W, D, N = spec.w_bays, spec.d_bays, spec.floors
+    bx, bz = ground.core_bays(W, D)
+    s = _inset(spec, k)
+    prog = spec.program[max(k, 1)] if N > 1 else "apartment"
+    m = BAND_DEPTH[prog]
+    cl, cr = bx - s, W - bx - 2 - s
+    north, south = strips(bz - s, m), strips(D - bz - 2 - s, m)
+    shape = spec.shape if N > 1 else "rect"
+    if not ((shape == "L" and cr >= 4 and len(north) >= 3) or
+            (shape == "U" and cr >= 2 and len(north) >= 3 and len(south) >= 3) or
+            (shape == "court" and cr >= 4 and len(north) >= 2)):
+        shape = "rect"
+
+    def spans(right: int, court: bool = False):
+        out = [(bx - cl, bx, True)] if cl > 0 else []
+        if court:  # cuartos junto al pasillo, patio al centro y cuartos exteriores
+            outer = max(1, (cr - 1) // 3)
+            out += [(bx + 2, bx + 3, False), (bx + 2 + cr - outer, bx + 2 + cr, False)]
+        elif right > 0:
+            out.append((bx + 2, bx + 2 + right, False))
+        return out
+
+    def right_of(idx: int, part_north: bool) -> tuple[int, bool]:
+        """(crujías a la derecha del núcleo, patio) de la franja idx (0 = contigua al núcleo)."""
+        if shape == "L" and part_north and idx >= 2:
+            return cr // 2, False
+        if shape == "U" and idx == 0:
+            return 0, False
+        return cr, shape == "court" and part_north and idx == 0
+
+    rows = []
+    r = bz
+    for idx, (typ, d) in enumerate(north):
+        d = d if typ == "band" else 1
         r -= d
-        if r == 1 and d < 3:
-            d += 1
-            r = 0
-        out.append(("band", d))
-        if r > 0:
-            out.append(("corr", 1))
-            r -= 1
+        rows.append((typ, r, d, True, spans(*right_of(idx, True))))
+    rows.append(("core", bz, 2, False, spans(0 if shape == "U" else cr)))
+    r = bz + 2
+    for idx, (typ, d) in enumerate(south):
+        d = d if typ == "band" else 1
+        rows.append((typ, r, d, False, spans(*right_of(idx, False))))
+        r += d
+    mask = np.zeros((W, D), dtype=bool)
+    mask[bx:bx + 2, s:D - s] = True
+    for _, row0, d, _, sp in rows:
+        for lo, hi, _ in sp:
+            mask[lo:hi, row0:row0 + d] = True
+    return rows, mask
+
+
+def footprint(spec: BuildingSpec, k: int) -> np.ndarray:
+    """Máscara de crujías (W×D) ocupada en el piso k (vacía sobre el último piso)."""
+    if k >= spec.floors:
+        return np.zeros((spec.w_bays, spec.d_bays), dtype=bool)
+    return _plan(spec, k)[1]
+
+
+def _rects(mask: np.ndarray) -> list[tuple[int, int, int, int]]:
+    """Descompone una máscara en rectángulos (i0, j0, ancho, fondo) uniendo tramos de fila repetidos."""
+    out, open_ = [], {}
+    for j in range(mask.shape[1] + 1):
+        runs, i = set(), 0
+        while j < mask.shape[1] and i < mask.shape[0]:
+            if mask[i, j]:
+                e = i
+                while e < mask.shape[0] and mask[e, j]:
+                    e += 1
+                runs.add((i, e))
+                i = e
+            else:
+                i += 1
+        for key in [k for k in open_ if k not in runs]:
+            j0 = open_.pop(key)
+            out.append((key[0], j0, key[1] - key[0], j - j0))
+        for run in runs:
+            open_.setdefault(run, j)
     return out
+
+
+# Por dirección de borde: normal exterior, eje +x local de la pieza (en crujías del mundo) y giro.
+_NORM = {"S": (0, 1), "W": (-1, 0), "N": (0, -1), "E": (1, 0)}
+_AXIS = {"S": (1, 0), "W": (0, 1), "N": (-1, 0), "E": (0, -1)}
+_ROT = {"S": 0, "W": 90, "N": 180, "E": 270}
+_RANK = {"S": 0, "E": 1, "N": 2, "W": 3}
+# En una esquina interior, el borde perpendicular según el extremo (+1: extremo +x local, -1: extremo -x).
+_PERP = {1: {"S": "W", "W": "N", "N": "E", "E": "S"}, -1: {"S": "E", "W": "S", "N": "W", "E": "N"}}
+
+
+def _edges(mask: np.ndarray) -> dict[str, np.ndarray]:
+    """Bordes de fachada por dirección: celdas ocupadas cuyo vecino en esa dirección no lo está."""
+    P = np.pad(mask, 1)
+    return {"S": mask & ~P[1:-1, 2:], "N": mask & ~P[1:-1, :-2], "E": mask & ~P[2:, 1:-1], "W": mask & ~P[:-2, 1:-1]}
+
+
+def _vertices(mask: np.ndarray):
+    """(crujías ocupadas alrededor de cada vértice, máscara con 1 de margen)."""
+    P = np.pad(mask, 1).astype(np.int8)
+    return P[:-1, :-1] + P[1:, :-1] + P[:-1, 1:] + P[1:, 1:], P
 
 
 def _room_at(x0: int, z0: int, wb: int, db: int, mx: bool, mz: bool) -> tuple[int, int]:
@@ -147,23 +247,25 @@ def _build_local(b: c.World, spec: BuildingSpec) -> int:
     rng = np.random.default_rng(spec.seed + 7)
     W, D, N = spec.w_bays, spec.d_bays, spec.floors
     bx, bz = ground.core_bays(W, D)
-    mods, edges = _Groups("replace"), _Groups("ignore_air")
+    plans = [_plan(spec, k) for k in range(N)]
+    masks = [m for _, m in plans] + [np.zeros((W, D), dtype=bool)]
+    mods, edges, corners, roofs = _Groups("replace"), _Groups("ignore_air"), _Groups("ignore_air"), _Groups("ignore_air")
     walls: list[tuple[tuple[int, int, int], tuple[int, int, int]]] = []
 
     mods.add(("base", p.name, spec.base, W, D, N == 1), _base(p, spec.base, W, D, N == 1), (W * BAY // 2, GROUND_Y, 0))
     for k in range(1, N):
         y = floor_y(k)
         prog = spec.program[k]
+        rows, mask = plans[k]
         occ = np.zeros((W, D), dtype=bool)
         occ[bx:bx + 2, bz:bz + 2] = True
         mods.add(("core", p.name, False, k == N - 1), _core(p, False, k == N - 1), (bx * BAY + BAY, y, bz * BAY))
 
-        def band(row0: int, depth: int, north: bool) -> None:
+        def band(row0: int, depth: int, north: bool, spans) -> None:
             kind, mw, nvar = MODULES[(prog, depth)]
             if _INTERIOR[kind].SPEC.depth != depth * BAY:
                 kind = "filler"
-            for left in (True, False):
-                lo, hi = (0, bx) if left else (bx + 2, W)
+            for lo, hi, left in spans:
                 cur = hi if left else lo
                 while True:
                     rem = (cur - lo) if left else (hi - cur)
@@ -179,67 +281,84 @@ def _build_local(b: c.World, spec: BuildingSpec) -> int:
                     occ[gx0:gx0 + wb, row0:row0 + depth] = True
                     cur = gx0 if left else gx0 + wb
 
-        r = bz  # parte norte: filas [0, bz)
-        for typ, d in _strips(bz, BAND_DEPTH[prog]):
+        for typ, row0, d, north, spans in rows:
             if typ == "band":
-                band(r - d, d, True)
-                r -= d
-            else:
-                r -= 1
-                walls.append(((0, y + 1, (r + 1) * BAY - 1), (W * BAY - 1, y + FLOOR - 1, (r + 1) * BAY - 1)))
-        r = bz + 2  # parte sur: filas [bz+2, D)
-        for typ, d in _strips(D - bz - 2, BAND_DEPTH[prog]):
-            if typ == "band":
-                band(r, d, False)
-                r += d
-            else:
-                walls.append(((0, y + 1, r * BAY), (W * BAY - 1, y + FLOOR - 1, r * BAY)))
-                r += 1
-        for gx, gz in zip(*np.nonzero(~occ)):
+                band(row0, d, north, spans)
+            elif typ == "corr":  # muro que cierra la franja de cuartos al otro lado del pasillo
+                z = (row0 + 1) * BAY - 1 if north else row0 * BAY
+                walls += [((lo * BAY, y + 1, z), (hi * BAY - 1, y + FLOOR - 1, z)) for lo, hi, _ in spans]
+        for gx, gz in zip(*np.nonzero(mask & ~occ)):
             mods.add(("corr", p.name), _corridor(p), (int(gx) * BAY + 2, y, int(gz) * BAY))
     mods.paste(b)
-    # muros extra de los pasillos que no son de núcleo (dejan libre la columna del núcleo)
-    for (a, z0, c0), (bb, z1, c1) in walls:
-        for xa, xb in ((a, bx * BAY - 1), ((bx + 2) * BAY, bb)):
-            if xb >= xa:
-                b.box((xa, z0, c0), (xb, z1, c1), p.wall)
-    # fachadas
+    for lo, hi in walls:  # muros extra de los pasillos que no son de núcleo
+        b.box(lo, hi, p.wall)
+    for i0, j0, wb, db in _rects(~masks[0]):  # huecos de la forma: sin planta baja
+        b.box((i0 * BAY, GROUND_Y + 1, j0 * BAY), ((i0 + wb) * BAY - 1, GROUND_Y + FLOOR - 1, (j0 + db) * BAY - 1), "air")
+    # techos: azotea y terrazas de los retranqueos (antes de las fachadas, que se pegan encima)
+    for k in range(1, N + 1):
+        for i0, j0, wb, db in _rects(masks[k - 1] & ~masks[k]):
+            kind = spec.crown if k == N and i0 <= bx < i0 + wb and j0 <= bz < j0 + db else "flat"
+            roofs.add(("roof", p.name, kind, wb, db), _roof(p, kind, wb, db),
+                      (i0 * BAY + wb * BAY // 2, floor_y(k), j0 * BAY))
+    roofs.paste(b)
+    # fachadas en cada borde de la huella de cada piso
     st_ground = replace(spec.facade, window="wide") if spec.base == "retail" else spec.facade
+    E = [_edges(m) for m in masks]
     for k in range(N):
         y = floor_y(k)
-        for edge in "SNEW":
-            n = W if edge in "SN" else D
-            for i in range(n):
-                if k == 0:
-                    style = st_ground
-                    name = ("entrance" if edge == "S" and i == W // 2 else
-                            "wall" if spec.base == "garage" or i in (0, n - 1) else "window")
+        style = st_ground if k == 0 else spec.facade
+        pm = np.pad(masks[k], 2)
+        for d in "SWNE":
+            (ni, nj), (ui, uj), rot = _NORM[d], _AXIS[d], _ROT[d]
+            pe = np.pad(E[k][d], 1)
+            for i, j in np.argwhere(E[k][d]):
+                i, j = int(i), int(j)
+                end = {sg: not pe[i + sg * ui + 1, j + sg * uj + 1] for sg in (1, -1)}
+                concave = {sg: bool(pm[i + sg * ui + 2, j + sg * uj + 2] and pm[i + sg * ui + ni + 2, j + sg * uj + nj + 2])
+                           for sg in (1, -1)}
+                if k == 0 and d == "S" and i == W // 2 and j == D - 1:
+                    name = "entrance"
+                elif k == 0:
+                    name = "wall" if spec.base == "garage" or end[1] or end[-1] else "window"
                 else:
-                    style = spec.facade
-                    name = ("wall" if i in (0, n - 1) else
-                            "balcony" if style.balconies and i % 3 == 1 and edge in "SE" else "window")
-                if edge == "S":
-                    pt, rot = (i * BAY + 2, y, D * BAY), 0
-                elif edge == "N":
-                    pt, rot = (i * BAY + 2, y, -1), 180
-                elif edge == "E":
-                    pt, rot = (W * BAY, y, i * BAY + 2), 270
+                    idx = i if d in "SN" else j
+                    name = ("wall" if end[1] or end[-1] else
+                            "balcony" if style.balconies and idx % 3 == 1 and d in "SE" else "window")
+                pt = {"S": (i * BAY + 2, y, (j + 1) * BAY), "N": (i * BAY + 2, y, j * BAY - 1),
+                      "E": ((i + 1) * BAY, y, j * BAY + 2), "W": (i * BAY - 1, y, j * BAY + 2)}[d]
+                for sg in (1, -1):  # esquina interior: pilar `corner_in` en la pieza de mayor rango
+                    if end[sg] and concave[sg] and _RANK[d] < _RANK[_PERP[sg][d]]:
+                        corners.add(("corner_in", p.name, style, sg), _facade("corner_in", p, style), pt, rot,
+                                    None if sg == 1 else "x")
+                        break
                 else:
-                    pt, rot = (-1, y, i * BAY + 2), 90
-                edges.add((name, p.name, style), _facade(name, p, style), pt, rot)
+                    edges.add((name, p.name, style), _facade(name, p, style), pt, rot)
     edges.paste(b)
-    top = floor_y(N - 1) + FLOOR - 1
-    for x0, z0 in ((W * BAY, D * BAY), (W * BAY, -2), (-2, D * BAY), (-2, -2)):  # pilares de esquina 2×2
-        b.box((x0, GROUND_Y, z0), (x0 + 1, top, z0 + 1), p.pier)
-        b.box((x0, top, z0), (x0 + 1, top, z0 + 1), p.trim)
-    # azotea
-    yr = floor_y(N)
-    b.paste(_roof(p, spec.crown, W, D), (W * BAY // 2, yr, 0), mode="replace")
-    for a, z in (((-1, yr, D * BAY), (W * BAY, yr, D * BAY)), ((-1, yr, -1), (W * BAY, yr, -1)),
-                 ((W * BAY, yr, -1), (W * BAY, yr, D * BAY)), ((-1, yr, -1), (-1, yr, D * BAY))):
-        b.box(a, z, p.trim)  # remate sobre los cuatro planos de fachada
+    corners.paste(b)
+    for k in range(1, N + 1):  # remate sobre los bordes que dejan de subir
+        y = floor_y(k)
+        for d in "SWNE":
+            for i, j in np.argwhere(E[k - 1][d] & ~E[k][d]):
+                i, j = int(i), int(j)
+                a, z = {"S": ((i * BAY, y, (j + 1) * BAY), (i * BAY + BAY - 1, y, (j + 1) * BAY)),
+                        "N": ((i * BAY, y, j * BAY - 1), (i * BAY + BAY - 1, y, j * BAY - 1)),
+                        "E": (((i + 1) * BAY, y, j * BAY), ((i + 1) * BAY, y, j * BAY + BAY - 1)),
+                        "W": ((i * BAY - 1, y, j * BAY), (i * BAY - 1, y, j * BAY + BAY - 1))}[d]
+                b.box(a, z, p.trim)
+    # pilares de esquina 2×2 en los vértices convexos de cada piso
+    conv = [_vertices(m) for m in masks]
+    for k in range(N):
+        cnt, P = conv[k]
+        yt = floor_y(k) + FLOOR - 1
+        for vx, vz in np.argwhere(cnt == 1):
+            vx, vz = int(vx), int(vz)
+            x0 = vx * BAY if (P[vx, vz] or P[vx, vz + 1]) else vx * BAY - 2
+            z0 = vz * BAY if (P[vx, vz] or P[vx + 1, vz]) else vz * BAY - 2
+            b.box((x0, floor_y(k), z0), (x0 + 1, yt, z0 + 1), p.pier)
+            if conv[k + 1][0][vx, vz] != 1:
+                b.box((x0, yt, z0), (x0 + 1, yt, z0 + 1), p.trim)
     b.connect()
-    return yr + roof.TOP[spec.crown]
+    return floor_y(N) + roof.TOP[spec.crown]
 
 
 def assemble(w: c.World, spec: BuildingSpec, origin: tuple[int, int],

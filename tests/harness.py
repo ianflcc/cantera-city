@@ -45,3 +45,23 @@ def assert_pair(a: Build, b: Build, spec_a: ModuleSpec, spec_b: ModuleSpec) -> N
         w.paste(b(p), (wa + spec_b.w_bays * BAY // 2, 0, 0))
         report = w.check(gameplay=True, floating=False)
         assert report.ok, f"{spec_a.name}+{spec_b.name}/{p.name}:\n{report}"
+
+
+def dark_in_footprint(spec, w: c.World, box) -> list[tuple[int, int, int]]:
+    """Celdas oscuras dentro de la huella de cada piso (el aire exterior y los salientes no cuentan)."""
+    import numpy as np
+
+    from city import assemble, qa
+    from city.grid import GROUND_Y
+
+    f = assemble.frame(spec, (assemble.MARGIN, assemble.MARGIN), "south")
+    (x0, z0), (x1, z1) = f(0, 0), f(spec.w_bays * BAY - 1, spec.d_bays * BAY - 1)
+    region = ((min(x0, x1), GROUND_Y, min(z0, z1)), (max(x0, x1), box.max[1], max(z0, z1)))
+    masks, bad = {}, []
+    for x, y, z in qa.dark_cells(w, region):
+        k = (y - GROUND_Y) // FLOOR
+        if k not in masks:
+            masks[k] = assemble.footprint(spec, k) if k < spec.floors else np.zeros((spec.w_bays, spec.d_bays), bool)
+        if masks[k][(x - min(x0, x1)) // BAY, (z - min(z0, z1)) // BAY]:
+            bad.append((x, y, z))
+    return bad

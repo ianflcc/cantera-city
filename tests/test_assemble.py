@@ -1,5 +1,6 @@
 import cantera as c
 import pytest
+from harness import dark_in_footprint
 
 from city import assemble, grammar, qa
 from city.grid import BAY, FLOOR, GROUND_Y, MC_VERSION, floor_y
@@ -53,10 +54,7 @@ def test_walk_from_street_to_top(typology, seed):
 @pytest.mark.parametrize("typology,seed", [(t, 0) for t in LOTS])
 def test_no_dark_cells(typology, seed):
     spec, w, box = built(typology, seed)
-    f = assemble.frame(spec, (assemble.MARGIN, assemble.MARGIN), "south")
-    (x0, z0), (x1, z1) = f(0, 0), f(spec.w_bays * BAY - 1, spec.d_bays * BAY - 1)
-    region = ((min(x0, x1), GROUND_Y, min(z0, z1)), (max(x0, x1), box.max[1], max(z0, z1)))
-    assert qa.dark_cells(w, region) == []
+    assert dark_in_footprint(spec, w, box) == []
 
 
 @pytest.mark.parametrize("typology", ("casa", "apartamentos"))

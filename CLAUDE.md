@@ -8,4 +8,3 @@ codex exec -m gpt-6-luna --dangerously-bypass-approvals-and-sandbox "<tarea>"
 
 - Modelo: `gpt-6-luna` (Luna).
 - Permisos: `--dangerously-bypass-approvals-and-sandbox` (sin aprobaciones ni sandbox).
-- Para revisar código: `codex review -c model=gpt-6-luna`.

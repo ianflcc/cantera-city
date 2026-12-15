@@ -45,6 +45,17 @@ def test_props_deterministic():
     assert a.fingerprint() == b.fingerprint()
 
 
+def test_extra_street_furniture_templates_are_placed_cleanly():
+    w, lots = _district("res_low", seed=8)
+    templates = props.build_templates()
+    assert {"mailbox", "bin", "planter", "bike_rack", "sign", "cone", "bollard", "cabinet", "taco"} <= set(templates)
+    props.place(w, lots, 0, 0, seed=8)
+    assert _name(w, 0, Y, 31) == "blue_concrete"
+    assert _name(w, 17, Y, 43) == "cauldron"
+    report = w.check(gameplay=True)
+    assert report.ok, report
+
+
 @pytest.fixture(scope="module")
 def park():
     w, (lot,) = _district("park")

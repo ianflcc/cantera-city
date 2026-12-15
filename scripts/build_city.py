@@ -44,7 +44,7 @@ def main() -> None:
     only = None if args.only is None else [tuple(map(int, s.split(","))) for s in args.only]
     keys = {d: build_key(*d, args.seed) for d in cityops.ALL_DISTRICTS}
     todo = cityops.pending(cityops.load_manifest(out), keys, out, only)
-    print(f"{len(todo)} distritos por construir de {len(only) if only is not None else 36}")
+    print(f"{len(todo)} distritos por construir de {len(only) if only is not None else len(cityops.ALL_DISTRICTS)}")
     (out / "region").mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:

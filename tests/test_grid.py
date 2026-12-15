@@ -5,7 +5,7 @@ def test_relations():
     assert grid.BUILDABLE == 22 * grid.BAY == grid.BLOCK - grid.STREET
     assert grid.STREET == 2 * grid.SIDEWALK + grid.ROAD
     assert grid.DISTRICT == 4 * grid.BLOCK
-    assert grid.CITY == grid.DISTRICTS * grid.DISTRICT == 3072
+    assert grid.CITY == grid.DISTRICTS * grid.DISTRICT == 4096
 
 
 def test_floor_y():

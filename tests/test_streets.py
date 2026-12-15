@@ -1,7 +1,7 @@
 import cantera as c
 import pytest
 
-from city.grid import BLOCK, CITY, GROUND_Y, MC_VERSION
+from city.grid import BLOCK, CITY, DISTRICTS, GROUND_Y, MC_VERSION
 from city.urban import streets
 
 N = BLOCK  # distrito de una manzana
@@ -72,7 +72,7 @@ def test_surface_flat_and_check_clean(world):
 
 def test_edge_district_has_wall():
     w = c.World(version=MC_VERSION)
-    streets.paint_ground(w, 5, 5)
+    streets.paint_ground(w, DISTRICTS - 1, DISTRICTS - 1)
     assert _name(w, CITY - 1, CITY - 100, GROUND_Y + 1) == streets.WALL
     assert _name(w, CITY - 100, CITY - 1, GROUND_Y + 2) == streets.WALL
     assert _name(w, CITY - 20, CITY - 100, GROUND_Y + 1) == "air"

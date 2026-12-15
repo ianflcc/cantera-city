@@ -8,6 +8,8 @@ from nbtlib import Compound, Int
 
 from city import cityops
 
+N = len(cityops.ALL_DISTRICTS)
+
 
 def _fake_region(path, data_version=cityops.DATA_VERSION):
     """Región mínima: los cinco chunks de muestra, con compresión zlib."""
@@ -41,7 +43,7 @@ def _city(tmp_path, keys, skip=()):
 def test_incremental_skips_unchanged(tmp_path):
     keys = {d: f"k{d}" for d in cityops.ALL_DISTRICTS}
     manifest = _city(tmp_path, keys)
-    assert len(manifest) == 36
+    assert len(manifest) == len(cityops.ALL_DISTRICTS)
     assert cityops.pending(manifest, keys, tmp_path) == []
     keys[(2, 3)] = "otra"  # cambia la entrada de un distrito
     assert cityops.pending(manifest, keys, tmp_path) == [(2, 3)]
@@ -54,7 +56,7 @@ def test_qa_flags_missing_region(tmp_path):
     keys = {d: f"k{d}" for d in cityops.ALL_DISTRICTS}
     _city(tmp_path, keys, skip=[(5, 5)])
     report, problems = cityops.qa_report(tmp_path)
-    assert "35 de 36" in report and problems >= 1
+    assert f"{N - 1} de {N}" in report and problems >= 1
     assert "| 5,5 |" in report and "falta el archivo de región" in report
 
 
@@ -62,7 +64,7 @@ def test_qa_clean_city(tmp_path):
     keys = {d: f"k{d}" for d in cityops.ALL_DISTRICTS}
     _city(tmp_path, keys)
     report, problems = cityops.qa_report(tmp_path)
-    assert problems == 0 and "36 de 36" in report
+    assert problems == 0 and f"{N} de {N}" in report
 
 
 def test_qa_flags_wrong_data_version(tmp_path):

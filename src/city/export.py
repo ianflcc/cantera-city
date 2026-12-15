@@ -12,9 +12,9 @@ from city.assemble import assemble
 from city.grammar import make_spec
 from city.grid import MC_VERSION, Y_OFFSET
 from city.urban import parks, props, streets
-from city.urban.plan import ZONES, LotPlan, plan_district, split_block, zone_map
+from city.urban.plan import CENTER, ZONES, LotPlan, plan_district, split_block, zone_map
 
-PLAZA_BLOCK = (12, 12)  # manzana del centro de la ciudad
+PLAZA_BLOCK = (CENTER, CENTER)  # manzana del centro de la ciudad
 PLAZA_MIN_BAYS = 7  # la plaza mide 31 bloques
 LEVEL_NAME = "Cantera City"
 SOURCE = pathlib.Path(__file__).parent

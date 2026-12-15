@@ -1,7 +1,7 @@
 import numpy as np
 
-from city.grid import BAY, BLOCK, STREET, block_origin
-from city.urban.plan import BLOCKS, MIN_BAYS, USEFUL, ZONES, plan_district, split_block, zone_map
+from city.grid import BAY, BLOCK, DISTRICTS, STREET, block_origin
+from city.urban.plan import BLOCKS, CENTER, MIN_BAYS, USEFUL, ZONES, plan_district, split_block, zone_map
 
 SEED = 7
 
@@ -65,7 +65,7 @@ def test_corner_tie_is_deterministic():
 def test_zone_core_is_center():
     z = zone_map(SEED)
     assert z.shape == (BLOCKS, BLOCKS)
-    assert ZONES[z[12, 12]] == "core"
+    assert ZONES[z[CENTER, CENTER]] == "core"
     assert len(np.unique(z)) >= 4  # hay variedad de zonas
 
 
@@ -76,7 +76,7 @@ def test_plan_deterministic():
 
 def test_districts_independent():
     solo = plan_district(2, 3, 5)
-    full = [l for dz in range(6) for dx in range(6) for l in plan_district(dx, dz, 5)]
+    full = [l for dz in range(DISTRICTS) for dx in range(DISTRICTS) for l in plan_district(dx, dz, 5)]
     assert [l for l in full if 8 <= l.block[0] < 12 and 12 <= l.block[1] < 16] == solo
     assert all(BLOCK * 8 <= l.x0 < BLOCK * 12 and BLOCK * 12 <= l.z0 < BLOCK * 16 for l in solo)
     assert all(l.x0 >= BLOCK * l.block[0] + STREET for l in solo)

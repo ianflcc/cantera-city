@@ -1,0 +1,34 @@
+"""Suite de hotel de 2×1 crujías (10×5). Variantes 0..2."""
+import cantera as c
+
+from city.kit.base import ModuleSpec, finish
+from city.kit.interior import put_door, shell
+from city.palette import Palette
+
+SPEC = ModuleSpec("suite", 2, 5, 1)
+FAR = (9, 1, 4)
+COLORS = ("white", "light_blue", "purple")
+
+
+def build(p: Palette, variant: int) -> c.Template:
+    v = variant % 3
+    col = COLORS[v]
+    w = shell(p, SPEC, [(5, 2), (8, 2), (3, 3)])
+    put_door(w, p.door, 2, 0, "south")
+    if v == 0:  # cama contra el este, escritorio
+        w.set((7, 1, 2), f"{col}_bed[facing=east,part=foot]")
+        w.set((8, 1, 2), f"{col}_bed[facing=east,part=head]")
+        w.set((8, 1, 3), "barrel[facing=up]")
+        w.box((4, 1, 4), (5, 1, 4), "spruce_slab[type=bottom]")
+    elif v == 1:  # cama contra el sur
+        w.set((6, 1, 3), f"{col}_bed[facing=south,part=foot]")
+        w.set((6, 1, 4), f"{col}_bed[facing=south,part=head]")
+        w.set((5, 1, 4), "barrel[facing=up]")
+        w.box((8, 1, 1), (8, 2, 1), "bookshelf")
+    else:  # dos camas pequeñas
+        for z0 in (2, 3):
+            w.set((7, 1, z0), f"{col}_bed[facing=east,part=foot]")
+            w.set((8, 1, z0), f"{col}_bed[facing=east,part=head]")
+        w.set((6, 1, 4), "flower_pot")
+    w.connect()
+    return finish(w, SPEC)

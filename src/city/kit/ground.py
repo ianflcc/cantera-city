@@ -41,12 +41,12 @@ def _zones(w_bays: int, d_bays: int) -> dict[str, tuple[int, int, int, int]]:
     return z
 
 
-def base(p: Palette, kind: Kind, w_bays: int, d_bays: int) -> c.Template:
+def base(p: Palette, kind: Kind, w_bays: int, d_bays: int, *, top: bool = False, walled: bool = True) -> c.Template:
     W, D = w_bays * BAY, d_bays * BAY
     spec = ModuleSpec(kind, w_bays, D, 1)
-    w = shell(p, spec, [(x, z) for x in range(2, W, BAY) for z in range(2, D, BAY)])
+    w = shell(p, spec, [(x, z) for x in range(2, W, BAY) for z in range(2, D, BAY)], walls=walled)
     bx, bz = core_bays(w_bays, d_bays)
-    w.paste(core.stairs_core(p, ground=True), (bx * BAY + BAY, 0, bz * BAY))
+    w.paste(core.stairs_core(p, ground=True, top=top), (bx * BAY + BAY, 0, bz * BAY))
     zones = _zones(w_bays, d_bays)
     place = {"lobby": _lobby, "retail": _retail, "house": _house, "garage": _garage}[kind]
     place(w, p, zones)

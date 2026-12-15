@@ -61,9 +61,7 @@ def window(p: Palette, s: FacadeStyle) -> c.Template:
 
 def balcony(p: Palette, s: FacadeStyle) -> c.Template:
     w = _shell(p, s)
-    w.box((1, 1, 0), (3, 3, 0), p.glass)
-    w.set((2, 1, 0), door(p, "lower"))
-    w.set((2, 2, 0), door(p, "upper"))
+    w.box((1, 1, 0), (3, 3, 0), p.glass)  # balcón francés: vidrio de piso a techo, sin puerta
     w.box((0, 0, 1), (LAST, 0, 2), p.slab)
     w.box((0, 1, 2), (LAST, 1, 2), "iron_bars")
     for x in (0, LAST):

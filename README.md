@@ -28,4 +28,6 @@ py -3.12 -m venv .venv
 
 ## MCP
 
-`.mcp.json` lanza `python -m cantera.mcp` del venv. Verificación `live_status`/`build` con `cantera-gui`: pendiente de Ian (requiere la GUI abierta; esta sesión no tiene las herramientas MCP de cantera cargadas).
+`.mcp.json` lanza `python -m cantera.mcp` del venv. Verificado el 2026-12-14 con `cantera-gui` abierto:
+`live_status` responde `GUI connected: builds appear in the window` y un `build` con un `box` termina con `GUI: synced`.
+Nota: el mundo del MCP usa la versión por defecto (26.2); los scripts de la ciudad fijan `MC_VERSION="1.20.1"`.

@@ -2,6 +2,7 @@
 import cantera as c
 
 _STEP = {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}
+_BACK = {"north": "south", "south": "north", "east": "west", "west": "east"}  # el respaldo de la escalera queda opuesto a donde mira el asiento
 _PLANTS = ("flower_pot", "potted_fern", "potted_azalea_bush")
 
 
@@ -31,7 +32,7 @@ def sofa(w: c.World, x: int, z: int, length: int, facing: str) -> None:
     dx, dz = (1, 0) if facing in ("north", "south") else (0, 1)
     for i in range(length):
         end = i in (0, length - 1)
-        w.set((x + dx * i, 1, z + dz * i), "quartz_slab[type=bottom]" if end else f"quartz_stairs[facing={facing}]")
+        w.set((x + dx * i, 1, z + dz * i), "quartz_slab[type=bottom]" if end else f"quartz_stairs[facing={_BACK[facing]}]")
 
 
 def table(w: c.World, x: int, z: int, w_: int, d: int, top: str) -> None:

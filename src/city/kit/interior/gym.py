@@ -23,7 +23,7 @@ def build(p: Palette, variant: int) -> c.Template:
         for x, z in ((5, 4), (8, 4), (11, 4), (5, 9), (8, 9), (11, 9)):
             w.set((x, 1, z), "smooth_stone_slab[type=bottom]")
             w.set((x, 2, z), "iron_bars")
-            w.set((x, 1, z + 1), "quartz_stairs[facing=north]")
+            w.set((x, 1, z + 1), "quartz_stairs[facing=south]")
     else:  # colchonetas y zona tranquila
         for x, z, color in ((5, 4, "blue"), (9, 4, "purple"), (5, 9, "green"), (9, 9, "red")):
             w.box((x, 1, z), (x + 2, 1, z + 1), f"{color}_carpet")

@@ -22,12 +22,12 @@ def build(p: Palette, variant: int) -> c.Template:
             w.box((x, 2, z), (x + 1, 2, z), "oak_slab[type=top]")
             w.set((x, 1, z), "oak_fence")
             for cx in (x - 1, x + 2):
-                w.set((cx, 1, z), "oak_stairs[facing=east]")
+                w.set((cx, 1, z), "oak_stairs[facing=west]")
     elif v == 1:  # barra y taburetes
         w.box((6, 2, 4), (12, 2, 4), "dark_oak_slab[type=top]")
         for x in (6, 8, 10, 12):
             w.set((x, 1, 4), "oak_fence")
-            w.set((x, 1, 5), "oak_stairs[facing=north]")
+            w.set((x, 1, 5), "oak_stairs[facing=south]")
         w.set((13, 1, 6), "lectern[facing=west]")
     else:  # comedor largo con bancas
         w.box((5, 2, 5), (12, 2, 6), "spruce_slab[type=top]")
@@ -36,7 +36,7 @@ def build(p: Palette, variant: int) -> c.Template:
                 w.set((x, 1, 5), "oak_fence")
                 w.set((x, 1, 6), "oak_fence")
         for x in (6, 8, 10, 12):
-            w.set((x, 1, 4), "spruce_stairs[facing=south]")
-            w.set((x, 1, 7), "spruce_stairs[facing=north]")
+            w.set((x, 1, 4), "spruce_stairs[facing=north]")
+            w.set((x, 1, 7), "spruce_stairs[facing=south]")
     w.connect()
     return finish(w, SPEC)

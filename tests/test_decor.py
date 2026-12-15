@@ -62,3 +62,9 @@ def test_rug_deterministic():
 
     assert fp(1) == fp(1)
     assert fp(1) != fp(2)
+
+
+def test_sofa_back_is_away_from_seat_direction():
+    w = room()
+    decor.sofa(w, 2, 5, 3, "north")
+    assert "facing=south" in str(w.get((3, 1, 5)))

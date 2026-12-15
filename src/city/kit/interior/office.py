@@ -18,19 +18,19 @@ def build(p: Palette, variant: int) -> c.Template:
         for z in (4, 8, 12):
             for x0 in (5, 10):
                 w.box((x0, 1, z), (x0 + 2, 1, z), "spruce_slab[type=bottom]")
-                w.set((x0 + 1, 1, z + 1), "birch_stairs[facing=north]")
+                w.set((x0 + 1, 1, z + 1), "birch_stairs[facing=south]")
         w.set((14, 1, 1), "flower_pot")
     elif v == 1:  # islas de 2×2
         for x0, z0 in ((5, 4), (10, 4), (5, 10), (10, 10)):
             w.box((x0, 1, z0), (x0 + 1, 1, z0 + 1), "quartz_slab[type=bottom]")
-            w.set((x0 - 1, 1, z0), "birch_stairs[facing=east]")
-            w.set((x0 + 2, 1, z0 + 1), "birch_stairs[facing=west]")
+            w.set((x0 - 1, 1, z0), "birch_stairs[facing=west]")
+            w.set((x0 + 2, 1, z0 + 1), "birch_stairs[facing=east]")
         w.box((5, 1, 1), (13, 2, 1), "bookshelf")
     elif v == 2:  # sala de juntas
         w.box((4, 1, 6), (11, 1, 8), "dark_oak_slab[type=bottom]")
         for x in range(4, 12):
-            w.set((x, 1, 5), "birch_stairs[facing=south]")
-            w.set((x, 1, 9), "birch_stairs[facing=north]")
+            w.set((x, 1, 5), "birch_stairs[facing=north]")
+            w.set((x, 1, 9), "birch_stairs[facing=south]")
         w.box((5, 1, 1), (13, 2, 1), "bookshelf")
         w.box((14, 1, 4), (14, 2, 12), "bookshelf")
     elif v == 3:  # coworking
@@ -45,7 +45,7 @@ def build(p: Palette, variant: int) -> c.Template:
             w.box((x, 1, 4), (x, 2, 10), "glass")
         for x in (5, 10):
             w.box((x, 1, 5), (x + 1, 1, 5), "spruce_slab[type=bottom]")
-            w.set((x, 1, 6), "birch_stairs[facing=north]")
+            w.set((x, 1, 6), "birch_stairs[facing=south]")
         decor.rug(w, 4, 11, 13, 12, "green", 32)
         decor.plant(w, 14, 4, 2)
     else:  # recepción

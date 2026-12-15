@@ -42,6 +42,14 @@ def build(w: c.World, lot: LotPlan, seed: int) -> None:
     _box(w, (pond[0][0] - 1, GROUND_Y, pond[0][1] - 1), (pond[1][0] + 1, GROUND_Y, pond[1][1] + 1), "stone_bricks")
     _box(w, (pond[0][0], GROUND_Y, pond[0][1]), (pond[1][0], GROUND_Y, pond[1][1]), "water")
     _playground(w, cx - sx * (4 + 6), cz - sz * (4 + 6))
+    _fountain(w, cx + sx * 8, cz - sz * 7, 2)
+    _mini_fountains(w, cx, cz)
+    _garden(w, cx + sx * 13, cz + sz * 11, 5, int(rng.integers(6)))
+    _gazebo(w, cx - sx * 12, cz + sz * 11)
+    _picnic(w, cx - sx * 12, cz - sz * 11)
+    _paths(w, cx, cz, sx, sz)
+    _amenities(w, cx, cz, x0, x1, z0, z1, int(rng.integers(10000)))
+    _pond_details(w, px, pz, pw, pd)
 
     lamps, benches = [], []
     reach = max(x1 - cx, cx - x0, z1 - cz, cz - z0)
@@ -62,7 +70,11 @@ def build(w: c.World, lot: LotPlan, seed: int) -> None:
                    & (pts[:, 2] >= pond[0][1] - 3) & (pts[:, 2] <= pond[1][1] + 3))
         near_play = (np.abs(pts[:, 0] - (cx - sx * 10)) < 7) & (np.abs(pts[:, 2] - (cz - sz * 10)) < 7)
         pts = pts[away_x & away_z & ~in_pond & ~near_play]
-        w.paste_many(tpl["tree"], pts, rotate="random", seed=seed, mode="only_air")
+        varieties = ("oak_log", "birch_log", "cherry_log", "spruce_log")
+        for i, p in enumerate(pts):
+            wood = varieties[int(rng.integers(len(varieties)))]
+            leaves = {"oak_log": LEAVES, "birch_log": "birch_leaves[persistent=true]", "cherry_log": "cherry_leaves[persistent=true]", "spruce_log": "spruce_leaves[persistent=true]"}[wood]
+            _tree_at(w, tuple(map(int, p)), wood, leaves)
 
 
 def _playground(w: c.World, qx: int, qz: int) -> None:
@@ -90,6 +102,103 @@ def plaza(w: c.World, center: tuple[int, int]) -> None:
     _box(w, (cx - 3, GROUND_Y, cz - 3), (cx + 3, GROUND_Y, cz + 3), "water")
     _box(w, (cx, GROUND_Y, cz), (cx, Y + 2, cz), "stone_bricks")
     w.set((cx, Y + 3, cz), "sea_lantern")
+    # Fuente central escalonada y cuatro surtidores menores en las esquinas del cruce.
+    for y, r in ((Y, 3), (Y + 1, 2), (Y + 2, 1)):
+        _box(w, (cx-r, y, cz-r), (cx+r, y, cz+r), "stone_bricks")
+        if y == Y:
+            _box(w, (cx-r+1, y, cz-r+1), (cx+r-1, y, cz+r-1), "water")
+    w.set((cx, Y + 3, cz), "sea_lantern")
+    _mini_fountains(w, cx, cz, offset=9)
+    for dx, dz in ((-10,0),(10,0),(0,-10),(0,10)):
+        _bench_at(w, cx+dx, cz+dz, "spruce_slab")
+    _garden(w, cx-10, cz-10, 5, 1)
+    _garden(w, cx+10, cz+10, 5, 3)
+    _statue(w, cx, cz-10)
     lamp = props.build_templates()["lamp"]
     corners = np.array([(cx + a * 12, Y, cz + b * 12) for a in (-1, 1) for b in (-1, 1)])
     w.paste_many(lamp, corners, mode="only_air")
+
+
+LEAVES = "oak_leaves[persistent=true]"
+
+
+def _fountain(w: c.World, cx: int, cz: int, radius: int = 2) -> None:
+    _box(w, (cx-radius, GROUND_Y, cz-radius), (cx+radius, GROUND_Y, cz+radius), "stone_bricks")
+    _box(w, (cx-radius+1, GROUND_Y, cz-radius+1), (cx+radius-1, GROUND_Y, cz+radius-1), "water")
+    w.set((cx, GROUND_Y, cz), "polished_andesite")
+    _box(w, (cx, Y, cz), (cx, Y+2, cz), "polished_andesite")
+    w.set((cx, Y+3, cz), "sea_lantern")
+
+
+def _mini_fountains(w: c.World, cx: int, cz: int, offset: int = 4) -> None:
+    for dx, dz in ((-offset,-offset),(-offset,offset),(offset,-offset),(offset,offset)):
+        _fountain(w, cx+dx, cz+dz, 1)
+
+
+def _garden(w: c.World, cx: int, cz: int, r: int, variant: int) -> None:
+    _box(w, (cx-r, GROUND_Y, cz-r), (cx+r, GROUND_Y, cz+r), "stone_bricks")
+    _box(w, (cx-r+1, GROUND_Y, cz-r+1), (cx+r-1, GROUND_Y, cz+r-1), "grass_block" if variant%2 else "podzol")
+    flowers = ("poppy", "dandelion", "azure_bluet", "allium", "red_tulip", "orange_tulip")
+    for i in range(1, r):
+        w.set((cx+i, Y, cz), flowers[(variant+i)%len(flowers)])
+        w.set((cx-i, Y, cz), flowers[(variant+i+2)%len(flowers)])
+    tall = ("rose_bush", "lilac", "peony")[variant%3]
+    for x in (cx-1, cx+1):
+        w.set((x, Y, cz+1), f"{tall}[half=lower]")
+        w.set((x, Y+1, cz+1), f"{tall}[half=upper]")
+    hedge = "azalea_leaves[persistent=true]" if variant%2 else LEAVES
+    _box(w, (cx-r+1, Y, cz-r+1), (cx+r-1, Y+1, cz-r+1), hedge)
+
+
+def _gazebo(w: c.World, cx: int, cz: int) -> None:
+    for dx in (-3,3):
+        for dz in (-3,3): _box(w,(cx+dx,Y,cz+dz),(cx+dx,Y+3,cz+dz),"stripped_oak_log")
+    _box(w,(cx-3,Y+4,cz-3),(cx+3,Y+4,cz+3),"spruce_slab")
+    _box(w,(cx-2,Y+4,cz-2),(cx+2,Y+4,cz+2),"oak_slab")
+    _bench_at(w,cx,cz+1,"spruce_slab")
+
+
+def _bench_at(w: c.World, x: int, z: int, block: str) -> None:
+    for dx in (-1,1):
+        w.set((x+dx,Y,z), "spruce_slab")
+    w.set((x,Y,z), block)
+
+
+def _picnic(w: c.World, cx: int, cz: int) -> None:
+    _box(w,(cx-1,Y,cz),(cx+1,Y,cz),"oak_slab")
+    for dx in (-2,2): _bench_at(w,cx+dx,cz,"spruce_slab")
+
+
+def _paths(w: c.World, cx: int, cz: int, sx: int, sz: int) -> None:
+    for i in range(1,5):
+        _box(w,(cx+sx*(3+i),GROUND_Y,cz+sz*(3+i)),(cx+sx*(5+i),GROUND_Y,cz+sz*(5+i)),PATH)
+
+
+def _pond_details(w: c.World, px: int, pz: int, pw: int, pd: int) -> None:
+    for x,z in ((px,pz-pd//2-1),(px,pz+pd//2+1)):
+        w.set((x, Y, z), "oak_planks")
+    w.set((px-2,GROUND_Y,pz), "lily_pad"); w.set((px+2,GROUND_Y,pz), "lily_pad")
+    for x,z in ((px-pw//2-1,pz),(px+pw//2+1,pz)):
+        w.set((x,Y,z), "mossy_cobblestone")
+
+
+def _amenities(w: c.World, cx: int, cz: int, x0: int, x1: int, z0: int, z1: int, seed: int) -> None:
+    for dx,dz in ((-8,0),(8,0),(0,-8),(0,8)):
+        x,z=cx+dx,cz+dz
+        if x0+2<x<x1-2 and z0+2<z<z1-2:
+            w.set((x,Y,z),"cauldron")
+            w.set((x+1,Y,z),"stone_brick_wall"); w.set((x+1,Y+1,z),"lantern")
+            w.set((x,Y,z+1),"iron_bars")
+
+
+def _tree_at(w: c.World, p: tuple[int,int,int], wood: str, leaves: str) -> None:
+    x,_,z=p
+    _box(w,(x,Y,z),(x,Y+4,z),wood)
+    _box(w,(x-1,Y+3,z-1),(x+1,Y+4,z+1),leaves)
+    w.set((x,Y+5,z),leaves)
+
+
+def _statue(w: c.World, cx: int, cz: int) -> None:
+    _box(w,(cx-1,Y,cz-1),(cx+1,Y,cz+1),"polished_diorite")
+    _box(w,(cx,Y+1,cz),(cx,Y+3,cz),"quartz_pillar")
+    w.set((cx,Y+4,cz),"chiseled_quartz_block")

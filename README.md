@@ -50,8 +50,8 @@ El spawn queda en la plaza central.
 | Medida | Valor |
 |---|---|
 | Ciudad | 4096×4096 bloques, 8×8 distritos, 64 archivos de región |
-| Construcción completa | 223 s (4 procesos); 835 s de CPU sumando distritos |
-| Un distrito | 4–21 s, ~18–21 millones de bloques |
+| Construcción completa | 118 s (4 procesos) |
+| Un distrito | 3–21 s, ~18–21 millones de bloques |
 | Disco | 281 MB en total (~4.4 MB por región) |
 | Calidad | `qa-report.md`: 64 de 64 regiones, 0 problemas; `check(gameplay=True, floating=False)` sin issues en los 64 distritos |
 | Presupuesto de la fase 0 | ≤ 60 s y ≤ 50 MB por distrito: cumplido con holgura |
@@ -74,3 +74,9 @@ Versión de `cantera`: commit `bbc78999f04461ef46040a4bb02fa0acb78b3c2d`. Mundo 
 - Los balcones son «julietas» (sin puerta) y las azoteas no tienen acceso.
 - No se probó dentro de Minecraft real (solo `cantera-gui`, renders y lectura de chunks); eso lo prueba Ian.
 - Cualquier cambio en `src/city` cambia la huella de entradas y `build_city.py` rehace todos los distritos.
+
+## Interiores (v1.2.0)
+
+Apartamentos con 8 variantes, oficinas 6, tiendas 5, suites 6 y rellenos 4; programas nuevos de
+gimnasio y restaurante (hotel, mixto y torre), cocheras con autos, mostrador en el lobby y azoteas
+con jardín. Muebles compartidos en `src/city/kit/interior/decor.py`.

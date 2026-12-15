@@ -70,6 +70,17 @@ rincones con `qa.reachable`) y, si es un programa nuevo, se declara en `grammar.
 Para que el ensamblado los use por intercambio, `tests/test_permutation.py` cubre que dos módulos
 de la misma caja se pueden cambiar entre sí.
 
+### Añadir un programa nuevo (como `gym` o `restaurant`)
+
+1. Escribir el módulo en `src/city/kit/interior/<programa>.py` (usar `decor.py` para muebles; las
+   sillas son escaleras con el respaldo opuesto a la mesa).
+2. En `assemble.py`: importarlo, añadirlo a `_INTERIOR`, a `BAND_DEPTH` y una fila en `MODULES`
+   por cada profundidad de franja `(programa, profundidad) -> (módulo, crujías, variantes)`.
+3. En `grammar.spec_for`, emitirlo en el piso deseado con un flujo aleatorio propio (para no
+   alterar el resto de las semillas).
+4. Probar con `tests/test_programs.py` (todas las parejas programa/profundidad existen y los
+   edificios con el programa pasan `check`).
+
 ## Abrir el mundo en Minecraft
 
 1. Construir la ciudad (o un distrito) y copiar la carpeta completa (`level.dat` + `region/`)

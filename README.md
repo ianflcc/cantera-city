@@ -31,3 +31,46 @@ py -3.12 -m venv .venv
 `.mcp.json` lanza `python -m cantera.mcp` del venv. Verificado el 2026-12-14 con `cantera-gui` abierto:
 `live_status` responde `GUI connected: builds appear in the window` y un `build` con un `box` termina con `GUI: synced`.
 Nota: el mundo del MCP usa la versión por defecto (26.2); los scripts de la ciudad fijan `MC_VERSION="1.20.1"`.
+
+## Uso
+
+Guía completa en [`docs/GUIA.md`](docs/GUIA.md). Lo esencial:
+
+```powershell
+.venv\Scripts\python scripts\build_district.py 3 3      # un distrito -> out\world
+.venv\Scripts\python scripts\build_city.py --jobs 4     # la ciudad entera -> out\city
+.venv\Scripts\python scripts\qa_city.py                 # out\city\qa-report.md
+```
+
+Para jugarla: copiar `out\city` (con `level.dat` y `region\`) a `saves\` de Minecraft Java 1.20+.
+El spawn queda en la plaza central.
+
+## Resultado medido (2026-12-14, `--jobs 4`)
+
+| Medida | Valor |
+|---|---|
+| Ciudad | 3072×3072 bloques, 6×6 distritos, 36 archivos de región |
+| Construcción completa | 94 s (4 procesos); 350 s de CPU sumando distritos |
+| Un distrito | 4–17 s, ~18–21 millones de bloques |
+| Disco | 159 MB en total (~4.4 MB por región) |
+| Calidad | `qa-report.md`: 36 de 36 regiones, 0 problemas; `check(gameplay=True, floating=False)` sin issues en los 36 distritos |
+| Presupuesto de la fase 0 | ≤ 60 s y ≤ 50 MB por distrito: cumplido con holgura |
+
+Versión de `cantera`: commit `bbc78999f04461ef46040a4bb02fa0acb78b3c2d`. Mundo en 1.20.1 (DataVersion 3465).
+
+## Capturas
+
+| | |
+|---|---|
+| Distrito central (3,3) con la plaza | ![distrito](docs/img/distrito-centro.png) |
+| Plano de zonas y lotes de la ciudad | ![plan](docs/img/plan-zonas.png) |
+| Parque | ![parque](docs/img/parque.png) |
+| Edificio mixto | ![mixto](docs/img/edificio-mixto.png) |
+| Torre | ![torre](docs/img/torre.png) |
+
+## Límites conocidos
+
+- Las formas L, U y patio solo aparecen en lotes grandes; los lotes chicos son rectángulos o casas.
+- Los balcones son «julietas» (sin puerta) y las azoteas no tienen acceso.
+- No se probó dentro de Minecraft real (solo `cantera-gui`, renders y lectura de chunks); eso lo prueba Ian.
+- Cualquier cambio en `src/city` cambia la huella de entradas y `build_city.py` rehace todos los distritos.

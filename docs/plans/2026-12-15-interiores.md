@@ -10,6 +10,31 @@
 
 **Spec:** `docs/specs/2026-12-14-cantera-city-design.md` (sección 4, kit e interiores; sección 6, verificación) y `docs/plans/2026-12-14-cantera-city.md` (tareas 8 a 13, de donde salen las convenciones de módulos).
 
+## Contexto
+
+**Estado de partida (tag `v1.1.0`, 445 pruebas en verde).** cantera-city genera una ciudad de 4096×4096 bloques (8×8 distritos de 512, un archivo de región por distrito) para Minecraft Java 1.20+. Ya está construida en `out/city` y copiada a `%APPDATA%\.minecraft\saves\CanteraCity`. Los interiores actuales son pobres: pocos muebles, 3 o 4 variantes por módulo y solo 4 programas (apartamento, oficina, tienda, suite).
+
+**Cómo está armado.** Cadena `grid` → `palette` → `kit` → `grammar` → `assemble` → `urban` → `export`. Un edificio es un `BuildingSpec` (dato) que `assemble.py` convierte en bloques pegando módulos por pisos. Los interiores viven en `src/city/kit/interior/` (`apartment`, `office`, `shop`, `suite`, `filler`; el marco común es `__init__.py` con `shell` y `put_door`). `assemble.MODULES` elige el módulo por `(programa, profundidad de franja)` y `assemble` los pega rotados o espejados, así que cada mueble con estado (`facing=`) debe resistir `mirror` x/z y las 4 rotaciones.
+
+**Cosas que ya aprendimos (no repetir el error):**
+- `chain` no existe en 1.20.1; usar `iron_bars`. No hay lámparas colgantes: el techo de un módulo lo pone el piso de arriba, así que un `lantern[hanging=true]` dentro del módulo queda `unsupported`.
+- `qa.dark_cells(w, region)` solo carga la región pedida: la región de la prueba debe incluir las lámparas, y luego se filtran las celdas que importan.
+- Un mueble pegado con `paste_many` debe usar `mode="only_air"` si no debe pisar lo que ya hay; los módulos de cuarto se pegan con `replace`.
+- `check` marca `broken_door` falsos cuando una vista de prueba corta un edificio a media altura; no es un problema real.
+- El MCP de cantera guarda los módulos importados: después de cambiar código hay que borrar `city.*` de `sys.modules` (y hacer `reset=True`) antes de volver a importar, o se ve la versión vieja.
+- En este shell los heredocs con comillas dentro de comandos largos se cuelgan: escribir los archivos con las herramientas de archivo, no con `cat <<EOF`.
+- Un cambio en `src/city` cambia `build_key` y `build_city.py` rehace todos los distritos (unos 4 minutos con 4 procesos).
+
+**Dónde mirar antes de empezar:** `src/city/kit/interior/*.py`, `tests/harness.py` (`assert_module`), `tests/test_interiors.py`, `tests/test_apartment.py`, `src/city/assemble.py` (`MODULES`, `BAND_DEPTH`, `_INTERIOR`, `band`), `src/city/grammar.py` (`spec_for`, `TYPOLOGIES`) y el ledger `.superpowers/sdd/2026-12-14-cantera-city/progress.md` (decisiones de las tareas 8 a 13).
+
+## Qué usar
+
+- **Ejecución:** `superpowers:executing-plans`, todo en la sesión principal (Ian pidió no usar subagentes y no hacer revisión externa). Una tarea a la vez, en el orden del plan, sin pedir confirmación entre tareas.
+- **Skills:** `superpowers:test-driven-development` en cada tarea (prueba primero, verla fallar, implementar, verla pasar); `superpowers:systematic-debugging` ante cualquier prueba que falle de forma inesperada; `superpowers:verification-before-completion` antes de marcar una tarea o decir que algo funciona (correr las pruebas y leer la salida); `simplify` y `ponytail` sobre lo escrito al terminar cada tarea, para no sobrediseñar la librería de decoración.
+- **MCP de cantera** (`mcp__cantera__build`, `render`, `slice_text`, `check`, `live_status`): para ver cada variante y cada programa nuevo, y para la revisión visual final. Es la revisión que pidió Ian en lugar de una externa.
+- **Python del proyecto:** siempre `.venv\Scripts\python`; `cantera` se importa como `c`. Scripts existentes: `scripts\build_building.py <tipologia> <semilla>`, `scripts\build_district.py <dx> <dz>`, `scripts\build_city.py --jobs 4`, `scripts\qa_city.py`.
+- **Reglas de trabajo:** commit en `main` después de cada tarea con mensaje claro y la atribución indicada; nunca `git push`; registrar en el ledger cada decisión que el plan no fije como `Ruling: <qué> — <por qué> — <costo si está mal>`; hablarle a Ian en español y empezar cada mensaje con «ian».
+
 ## Global Constraints
 
 - Medidas solo de `grid.py`: `BAY=5`, `FLOOR=5` (1 losa + 4 libres, `CEIL=4` último `y` libre), `GROUND_Y=64`; versión `MC_VERSION="1.20.1"` (ningún bloque `too_new`; `chain` no existe, usar `iron_bars`).

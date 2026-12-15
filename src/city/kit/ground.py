@@ -57,14 +57,18 @@ def base(p: Palette, kind: Kind, w_bays: int, d_bays: int, *, top: bool = False,
 def _lobby(w: c.World, p: Palette, zones) -> None:
     if "south_right" in zones:
         x0, z0, x1, z1 = zones["south_right"]
-        w.box((x0, 1, z1 - 1), (min(x0 + 4, x1), 1, z1 - 1), "quartz_slab[type=bottom]")  # mostrador
+        desk_end = min(x0 + 3, x1)
+        w.box((x0, 1, z1 - 1), (desk_end, 1, z1 - 1), "quartz_slab[type=bottom]")  # mostrador
         w.set((x0, 1, z1 - 2), "barrel[facing=up]")
+        w.set((x0 + 2, 1, z1 - 2), "potted_fern")
     if "south_left" in zones:
         x0, z0, x1, z1 = zones["south_left"]
         for x in range(x0 + 1, min(x0 + 6, x1)):
             w.set((x, 1, z1), "quartz_stairs[facing=north]")  # banca
     x0, z0, x1, z1 = zones["north"]
     w.box((x0, 1, z0), (x1, 1, z0), "gray_carpet")
+    w.box((x0 + 2, 1, z0 + 2), (x1 - 2, 2, z0 + 2), "bookshelf")
+    w.set((x1 - 2, 1, z0 + 1), "flower_pot")
 
 
 def _retail(w: c.World, p: Palette, zones) -> None:
@@ -103,6 +107,15 @@ def _garage(w: c.World, p: Palette, zones) -> None:
             w.box((x, 0, z0), (x, 0, z1), "white_concrete")
         for x in range(x0 + 1, x1 + 1, 3):  # topes
             w.set((x, 1, z1), "stone_slab[type=bottom]")
+        # Cada coche ocupa 4×2; el pasillo central queda libre.
+        for x in (x0 + 1, x0 + 6):
+            if x + 3 > x1 or z1 - z0 < 1:
+                continue
+            z = z0 + 1
+            w.box((x, 1, z), (x + 3, 1, z + 1), "red_concrete" if x == x0 + 1 else "blue_concrete")
+            w.box((x + 1, 2, z), (x + 2, 2, z + 1), "light_blue_stained_glass")
+            for wx, wz in ((x, z), (x + 3, z), (x, z + 1), (x + 3, z + 1)):
+                w.set((wx, 1, wz), "black_concrete")
     x0, z0, x1, z1 = zones["north"]
     if x1 - x0 >= 6 and z1 - z0 >= 2:  # rampa de 1 escalón a una plataforma
         w.box((x0, 1, z0), (x0 + 5, 1, z0 + 1), "stone")

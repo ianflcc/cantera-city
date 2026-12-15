@@ -7,8 +7,8 @@ from city.grid import BAY
 from city.kit.base import start
 from city.palette import Palette
 
-Kind = Literal["flat", "equipment", "antenna", "crown"]
-TOP = {"flat": 1, "equipment": 4, "antenna": 12, "crown": 10}
+Kind = Literal["flat", "equipment", "antenna", "crown", "garden"]
+TOP = {"flat": 1, "equipment": 4, "antenna": 12, "crown": 10, "garden": 3}
 
 
 def build(p: Palette, kind: Kind, w_bays: int, d_bays: int) -> c.Template:
@@ -41,6 +41,20 @@ def build(p: Palette, kind: Kind, w_bays: int, d_bays: int) -> c.Template:
             inset += 2
         w.box((cx, top + 1, cz), (cx, 9, cz), "iron_bars")
         w.set((cx, 10, cz), "lightning_rod[facing=up]")
+    elif kind == "garden":
+        # Camino central con iluminación, césped, árboles bajos y bancas.
+        w.box((cx - 1, 1, 2), (cx, 1, D - 3), "stone_bricks")
+        for x, z in ((3, 3), (W - 4, 3), (3, D - 4), (W - 4, D - 4)):
+            if 1 < x < W - 2 and 1 < z < D - 2:
+                w.box((x - 1, 1, z - 1), (x + 1, 1, z + 1), "grass_block")
+                w.set((x, 1, z), "oak_log")
+                w.box((x - 1, 2, z - 1), (x + 1, 3, z + 1), "oak_leaves[persistent=true]")
+        for z in range(4, D - 3, 6):
+            w.set((cx - 1, 1, z), p.light)
+        for x in (max(2, cx - 5), min(W - 3, cx + 5)):
+            z = cz
+            if 1 < z < D - 2:
+                w.box((x - 1, 1, z), (x + 1, 1, z), "spruce_stairs[facing=south]")
     xs, zs = sorted({1, W - 2, *range(2, W - 1, 6)}), sorted({1, D - 2, *range(2, D - 1, 6)})
     for x in xs:  # luces embebidas, solo donde el aire de arriba queda libre
         for z in zs:

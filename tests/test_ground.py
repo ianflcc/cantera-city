@@ -57,3 +57,29 @@ def test_check_gameplay(kind, size):
     for p in PALETTES.values():
         report = world(kind, wb, db, p).check(gameplay=True, floating=False)
         assert report.ok, f"{kind} {size} {p.name}\n{report}"
+
+
+def test_garage_cars_present():
+    w = c.World(version=MC_VERSION)
+    w.paste(ground.base(PALETTES["gris"], "garage", 8, 8), (0, 0, 0))
+    blocks = [w.get((x, y, z)) for x in range(40) for y in range(4) for z in range(40)]
+    blocks = [b for b in blocks if b.name == "minecraft:black_concrete"]
+    assert 8 <= len(blocks) <= 24  # 2..6 coches, cuatro ruedas por coche
+
+
+def test_garage_cars_walkable():
+    wb, db = 8, 8
+    w = world("garage", wb, db)
+    bx, bz = ground.core_bays(wb, db)
+    start = (ground.entrance_x(wb), 1, db * BAY + 3)
+    box = ((0, 0, 0), (wb * BAY - 1, 6, db * BAY + 4))
+    assert qa.reachable(w, start, (bx * BAY + 2, 1, bz * BAY + 2), box)
+
+
+def test_lobby_desk_clear():
+    wb, db = 8, 6
+    w = world("lobby", wb, db)
+    bx, bz = ground.core_bays(wb, db)
+    start = (ground.entrance_x(wb), 1, db * BAY + 3)
+    box = ((0, 0, 0), (wb * BAY - 1, 6, db * BAY + 4))
+    assert qa.reachable(w, start, (bx * BAY + 2, 1, bz * BAY + 2), box)

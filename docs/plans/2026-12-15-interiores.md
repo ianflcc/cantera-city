@@ -33,6 +33,7 @@
 - **Skills:** `superpowers:test-driven-development` en cada tarea (prueba primero, verla fallar, implementar, verla pasar); `superpowers:systematic-debugging` ante cualquier prueba que falle de forma inesperada; `superpowers:verification-before-completion` antes de marcar una tarea o decir que algo funciona (correr las pruebas y leer la salida); `simplify` y `ponytail` sobre lo escrito al terminar cada tarea, para no sobrediseñar la librería de decoración.
 - **MCP de cantera** (`mcp__cantera__build`, `render`, `slice_text`, `check`, `live_status`): para ver cada variante y cada programa nuevo, y para la revisión visual final. Es la revisión que pidió Ian en lugar de una externa.
 - **Python del proyecto:** siempre `.venv\Scripts\python`; `cantera` se importa como `c`. Scripts existentes: `scripts\build_building.py <tipologia> <semilla>`, `scripts\build_district.py <dx> <dz>`, `scripts\build_city.py --jobs 4`, `scripts\qa_city.py`.
+- **Revisión de render por interior (obligatoria):** al terminar cada interior (cada variante de cada módulo, cada programa nuevo, el garaje, el lobby y la azotea jardín), y antes de pasar al siguiente, se renderiza con el MCP (`render` iso y de corte `view="slice"` a `y=65`, más `slice_text`) y se juzga a ojo. Si se ve bien (amueblado de forma creíble, sin zonas vacías ni muebles amontonados, con paso libre y buena luz), se sigue. Si no, se agregan más cosas (muebles, decoración, plantas, lámparas, alfombras), se corrige lo que esté mal (muebles al revés, huecos, bloques sueltos) y se vuelve a renderizar. Se repite hasta que se vea bien; cada vuelta se anota en una línea del ledger (`Interior <nombre> v<N>: ronda <R> — qué faltaba — qué se agregó`). Las pruebas automáticas (`assert_module`, recorrido, luz) deben seguir pasando después de cada ajuste.
 - **Reglas de trabajo:** commit en `main` después de cada tarea con mensaje claro y la atribución indicada; nunca `git push`; registrar en el ledger cada decisión que el plan no fije como `Ruling: <qué> — <por qué> — <costo si está mal>`; hablarle a Ian en español y empezar cada mensaje con «ian».
 
 ## Global Constraints
@@ -77,7 +78,8 @@
 - [ ] **Step 2: Ejecutar; esperado FAIL.**
 - [ ] **Step 3: Implementar** las funciones con `box`/`set` por pieza, con estados orientados (`facing=`); cada una documenta su huella en una línea.
 - [ ] **Step 4: Ejecutar; esperado PASS.**
-- [ ] **Step 5: Commit** `feat: add interior decor library`.
+- [ ] **Step 5: Revisión de render, pieza por pieza:** un cuarto de muestra con todas las piezas de `decor` renderizado con el MCP; cada pieza que no se vea bien (proporción, orientación, color) se corrige y se vuelve a renderizar hasta que se vea bien, y se repiten las pruebas del Step 4.
+- [ ] **Step 6: Commit** `feat: add interior decor library`.
 
 ### Task 2: Apartamentos (8 variantes)
 
@@ -92,7 +94,7 @@
 - [ ] **Step 2: Ejecutar; esperado FAIL** (variantes 4 a 7 repiten).
 - [ ] **Step 3: Implementar** las variantes 4 a 7 (estudio abierto, dos dormitorios, sala con comedor, loft con librero), y agregar a las 0..3 sofá/alfombra/plantas/lámpara de piso con `decor`; cocina y baño distintos por variante.
 - [ ] **Step 4: Ejecutar; esperado PASS.**
-- [ ] **Step 5: Revisión visual:** `slice_text` y `render(view="slice", y=65)` de las 8 variantes en el MCP.
+- [ ] **Step 5: Revisión de render, variante por variante (0 a 7):** renderizar con el MCP (`render` iso y `slice` a `y=65`, `slice_text`); si se ve bien, pasar a la siguiente; si no, agregar más cosas y corregir, volver a renderizar y repetir hasta que se vea bien; luego volver a correr las pruebas del Step 4.
 - [ ] **Step 6: Commit** `feat: add apartment variants and decor`.
 
 ### Task 3: Oficinas, tiendas, suites y rellenos (más variantes y detalle)
@@ -107,7 +109,7 @@
 - [ ] **Step 2: Ejecutar; esperado FAIL.**
 - [ ] **Step 3: Implementar** las variantes nuevas con `decor` (alfombras, plantas, lámparas, libreros, sofás); mantener el hueco de paso de 1 bloque junto a la puerta.
 - [ ] **Step 4: Ejecutar; esperado PASS.**
-- [ ] **Step 5: Revisión visual** con el MCP de una variante por módulo.
+- [ ] **Step 5: Revisión de render, variante por variante:** cada variante de oficina (6), tienda (5), suite (6) y relleno (4) se renderiza con el MCP; si se ve bien, seguir; si no, agregar más cosas y corregir, volver a renderizar y repetir; luego volver a correr las pruebas del Step 4.
 - [ ] **Step 6: Commit** `feat: add office, shop, suite and filler variants`.
 
 ### Task 4: Enchufar las variantes nuevas en el ensamblado
@@ -140,7 +142,7 @@
 - [ ] **Step 2: Ejecutar; esperado FAIL.**
 - [ ] **Step 3: Implementar** los módulos con `decor`, enchufarlos en `MODULES`/`BAND_DEPTH`/`_INTERIOR` y la regla de la gramática.
 - [ ] **Step 4: Ejecutar `tests/test_programs.py`, `tests/test_grammar.py`, `tests/test_assemble.py` y `tests/test_permutation.py`; esperado PASS.**
-- [ ] **Step 5: Revisión visual:** `build_building.py hotel 3` y `torre 5` en el MCP (`slice_text` de los pisos 2).
+- [ ] **Step 5: Revisión de render, variante por variante:** las 3 variantes del gimnasio y las 3 del restaurante, sueltas y dentro de un edificio (`build_building.py hotel 3` y `torre 5`, `slice_text` del piso 2); si se ven bien, seguir; si no, agregar más cosas y corregir, renderizar de nuevo y repetir; luego volver a correr las pruebas del Step 4.
 - [ ] **Step 6: Commit** `feat: add gym and restaurant programs`.
 
 ### Task 6: Garajes con coches, lobby y azotea con jardín
@@ -155,7 +157,8 @@
 - [ ] **Step 2: Ejecutar; esperado FAIL.**
 - [ ] **Step 3: Implementar**; en `grammar` y `assemble`, `crown="garden"` solo para tipologías de 14 pisos o menos con 20 % de probabilidad.
 - [ ] **Step 4: Ejecutar `tests/test_ground.py`, `tests/test_roof.py`, `tests/test_assemble.py`; esperado PASS.**
-- [ ] **Step 5: Commit** `feat: add garage cars, lobby desk and roof gardens`.
+- [ ] **Step 5: Revisión de render:** garaje con coches, lobby y azotea jardín (renders del edificio y `slice` de la planta baja y la azotea); si se ven bien, seguir; si no, agregar más cosas y corregir, renderizar de nuevo y repetir; volver a correr las pruebas del Step 4.
+- [ ] **Step 6: Commit** `feat: add garage cars, lobby desk and roof gardens`.
 
 ### Task 7: Reconstruir la ciudad y revisar
 
@@ -165,7 +168,7 @@
 - [ ] **Step 1: Suite completa:** `.venv\Scripts\python -m pytest -v`; esperado todo PASS.
 - [ ] **Step 2: Distrito de prueba:** `.venv\Scripts\python scripts\build_district.py 4 4`; esperado `issues=0` y menos de 60 s (Review Focus 5).
 - [ ] **Step 3: Ciudad:** `.venv\Scripts\python scripts\build_city.py --jobs 4`, luego `scripts\qa_city.py`; esperado 64 de 64 regiones y 0 problemas; correr `build_city.py` otra vez y comprobar que no reconstruye nada.
-- [ ] **Step 4: Revisión visual con el MCP:** `build_world(4, 4, 7, blocks=1)` en el MCP, `render` de cortes (`view="slice"`) de un apartamento, una oficina, el gimnasio, el restaurante, un garaje y una azotea jardín; arreglar lo que se vea mal.
+- [ ] **Step 4: Revisión visual con el MCP:** `build_world(4, 4, 7, blocks=1)` en el MCP, `render` de cortes (`view="slice"`) de un apartamento, una oficina, el gimnasio, el restaurante, un garaje y una azotea jardín; aplicar el mismo ciclo (si no se ve bien, agregar más cosas, corregir y volver a renderizar) hasta que todo se vea bien.
 - [ ] **Step 4b: Copiar el mundo nuevo a `%APPDATA%\.minecraft\saves\CanteraCity`** solo si Ian lo confirma (sobrescribe la copia actual).
 - [ ] **Step 5: Actualizar** README (capturas nuevas en `docs/img/`, tiempos) y GUIA (cómo agregar un programa nuevo: `MODULES`, `BAND_DEPTH`, grammar).
 - [ ] **Step 6: Commit y etiqueta** `docs: update for new interiors`, luego `git tag v1.2.0`.

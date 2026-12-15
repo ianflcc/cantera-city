@@ -9,7 +9,8 @@ from city.kit.interior import office, shop, suite
 from city.palette import PALETTES
 
 MODULES = {"office": office, "shop": shop, "suite": suite}
-CASES = [(n, v) for n in MODULES for v in range(3)]
+NVARIANTS = {"office": 6, "shop": 5, "suite": 6}
+CASES = [(n, v) for n in MODULES for v in range(NVARIANTS[n])]
 
 
 def world(mod, variant: int, p=PALETTES["gris"]) -> c.World:
@@ -45,7 +46,18 @@ def test_lit(name, variant):
 @pytest.mark.parametrize("name", MODULES)
 def test_variants_differ(name):
     mod = MODULES[name]
-    assert len({world(mod, v).fingerprint() for v in range(3)}) == 3
+    assert len({world(mod, v).fingerprint() for v in range(NVARIANTS[name])}) == NVARIANTS[name]
+
+
+@pytest.mark.parametrize("name,variant", CASES)
+@pytest.mark.parametrize("mirror", ("x", "z", "xz"))
+@pytest.mark.parametrize("rotate", (0, 90, 180, 270))
+def test_mirrored_clean(name, variant, mirror, rotate):
+    mod = MODULES[name]
+    w = c.World(version=MC_VERSION)
+    w.box((-32, -1, -32), (32, -1, 32), "stone")
+    w.paste(mod.build(PALETTES["gris"], variant), (0, 0, 0), mirror=mirror, rotate=rotate)
+    assert w.check(gameplay=True, floating=False).ok, f"{name} v{variant} mirror={mirror} rotate={rotate}"
 
 
 @pytest.mark.parametrize("name,variant", CASES)

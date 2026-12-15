@@ -223,10 +223,10 @@ presupuesto de tiempo y memoria por distrito con esos números.
 
 | Riesgo | Mitigación |
 |---|---|
-| Semántica de `y` en `save_world` (`y_offset`, mínimo del mundo en -64) | Prueba en fase 0 y se fija `GROUND_Y` según el resultado |
-| Tamaño en disco y tiempo de escribir 36 regiones sólidas hasta el fondo | Medir un distrito en fase 0; si es excesivo, rellenar menos profundo |
+| Semántica de `y` en `save_world` (`y_offset`, mínimo del mundo en -64) | Medido en fase 0: `y_offset=-64`, `GROUND_Y=64`, `version="1.20.1"` (ver `phase0-findings.md`) |
+| Tamaño en disco y tiempo de escribir 36 regiones sólidas hasta el fondo | Medido: ~4.5 MB y ~1 s por región; se rellena hasta el fondo |
 | Bordes: la ciudad plana queda junto al terreno que Minecraft genere fuera de ella | Cinturón verde y muro; opcionalmente generar un anillo exterior |
-| Tiempo por distrito demasiado alto | Paralelismo por proceso; caché de plantillas; presupuesto medido en fase 0 |
+| Tiempo por distrito demasiado alto | Paralelismo por proceso; caché de plantillas; presupuesto fijado en `phase0-findings.md` |
 | Memoria de 9 millones de columnas con edificios macizos | Distritos independientes; `compact()` entre distritos |
 | Interiores muy repetidos | Variantes de muebles con semilla; 3–5 variantes por módulo |
 | Luces insuficientes en interiores | Prueba de cobertura de luz por módulo |
